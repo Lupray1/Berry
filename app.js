@@ -28,7 +28,7 @@ function defaultState(){
   return {
     goals: { calories: 2000, protein: 120, carb: 220, fat: 65, weight: 70, targetWeight: 65, height: 170 },
     logs: {}, // date -> [{id,name,emoji,cals,protein,carb,fat,meal,time}]
-    profile: { name: 'Hexie', joined: todayKey() },
+    profile: { name: 'New User', joined: todayKey() },
     foodLibrary: FOOD_LIBRARY.map(f => ({ id: uid(), ...f }))
   };
 }
