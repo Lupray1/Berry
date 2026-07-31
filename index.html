@@ -13,7 +13,7 @@
   <div class="topbar">
     <div>
       <div class="greeting" id="greetingText">Good morning</div>
-      <h1 id="nameHeading">Hexie 🍓</h1>
+      <h1 id="nameHeading">New User 🍓</h1>
     </div>
     <a href="profile.html" class="avatar">🐻</a>
   </div>
@@ -72,7 +72,7 @@
 <script>
   const state = loadState();
   document.getElementById('navSlot').outerHTML = renderBottomNav('index');
-  document.getElementById('nameHeading').textContent = (state.profile.name || 'Hexie') + ' 🍓';
+  document.getElementById('nameHeading').textContent = (state.profile.name || 'New User') + ' 🍓';
 
   const hour = new Date().getHours();
   document.getElementById('greetingText').textContent =
