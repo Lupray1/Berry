@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Berry🍓 — Profile</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.png">
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar">
+    <div>
+      <div class="greeting">Your details</div>
+      <h1>Profile 🐻</h1>
+    </div>
+    <a href="index.html" class="btn-icon">←</a>
+  </div>
+
+  <div class="card" style="text-align:center;">
+    <div class="avatar" style="width:72px;height:72px;font-size:2.2rem;margin:0 auto 10px;">🐻</div>
+    <div class="field" style="text-align:left;">
+      <label>Your name</label>
+      <input type="text" id="pName">
+    </div>
+    <div style="font-size:0.78rem; color:var(--plum-light); font-weight:700;">
+      Member since <span id="joinedDate"></span>
+    </div>
+  </div>
+
+  <div class="section-label">🎯 Daily Goals</div>
+  <div class="card">
+    <div class="field">
+      <label>Calorie goal (kcal)</label>
+      <input type="number" id="gCals" min="0">
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Protein (g)</label>
+        <input type="number" id="gProtein" min="0">
+      </div>
+      <div class="field">
+        <label>Carbs (g)</label>
+        <input type="number" id="gCarb" min="0">
+      </div>
+      <div class="field">
+        <label>Fat (g)</label>
+        <input type="number" id="gFat" min="0">
+      </div>
+    </div>
+  </div>
+
+  <div class="section-label">⚖️ Body Stats</div>
+  <div class="card">
+    <div class="field-row">
+      <div class="field">
+        <label>Current weight (kg)</label>
+        <input type="number" id="pWeight" min="0">
+      </div>
+      <div class="field">
+        <label>Goal weight (kg)</label>
+        <input type="number" id="pTarget" min="0">
+      </div>
+    </div>
+    <div class="field">
+      <label>Height (cm)</label>
+      <input type="number" id="pHeight" min="0">
+    </div>
+  </div>
+
+  <button class="btn btn-primary" id="saveBtn" style="margin-bottom:14px;">Save changes</button>
+  <button class="btn btn-ghost" id="resetBtn" style="width:100%;">Reset all data</button>
+
+  <div id="navSlot"></div>
+</div>
+
+<script src="app.js"></script>
+<script>
+  const state = loadState();
+  document.getElementById('navSlot').outerHTML = renderBottomNav('profile');
+
+  document.getElementById('pName').value = state.profile.name || '';
+  document.getElementById('joinedDate').textContent = state.profile.joined || todayKey();
+  document.getElementById('gCals').value = state.goals.calories;
+  document.getElementById('gProtein').value = state.goals.protein;
+  document.getElementById('gCarb').value = state.goals.carb;
+  document.getElementById('gFat').value = state.goals.fat;
+  document.getElementById('pWeight').value = state.goals.weight;
+  document.getElementById('pTarget').value = state.goals.targetWeight;
+  document.getElementById('pHeight').value = state.goals.height;
+
+  document.getElementById('saveBtn').addEventListener('click', () => {
+    state.profile.name = document.getElementById('pName').value.trim() || 'Hexie';
+    state.goals.calories = parseInt(document.getElementById('gCals').value) || 2000;
+    state.goals.protein = parseInt(document.getElementById('gProtein').value) || 120;
+    state.goals.carb = parseInt(document.getElementById('gCarb').value) || 220;
+    state.goals.fat = parseInt(document.getElementById('gFat').value) || 65;
+    state.goals.weight = parseInt(document.getElementById('pWeight').value) || 0;
+    state.goals.targetWeight = parseInt(document.getElementById('pTarget').value) || 0;
+    state.goals.height = parseInt(document.getElementById('pHeight').value) || 0;
+    saveState(state);
+    toast('Saved! 🍓 Looking good.');
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    if(confirm('This will erase all logged food and reset your goals. Are you sure?')){
+      localStorage.removeItem(STORE_KEY);
+      toast('All data reset 🧼');
+      setTimeout(() => location.href = 'index.html', 500);
+    }
+  });
+</script>
+</body>
+</html>

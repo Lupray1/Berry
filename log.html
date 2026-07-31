@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Berry🍓 — Log Food</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.png">
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar">
+    <div>
+      <div class="greeting">Add something tasty</div>
+      <h1>Log Food 🍽️</h1>
+    </div>
+    <a href="index.html" class="btn-icon">←</a>
+  </div>
+
+  <div class="card">
+    <h3>Which meal?</h3>
+    <div class="pill-select" id="mealPills">
+      <div class="pill active" data-meal="breakfast">🌅 Breakfast</div>
+      <div class="pill" data-meal="lunch">☀️ Lunch</div>
+      <div class="pill" data-meal="dinner">🌙 Dinner</div>
+      <div class="pill" data-meal="snack">🍡 Snack</div>
+    </div>
+  </div>
+
+  <div class="section-label">✨ Quick Add</div>
+  <div class="card">
+    <div id="quickList"></div>
+    <div class="empty-note" id="quickEmpty" style="display:none;">No quick-add foods for this meal yet — save one from the form below! 🍓</div>
+  </div>
+
+  <div class="section-label">✍️ Custom Entry</div>
+  <div class="card">
+    <div class="form-head">
+      <h3 id="formTitle">New food</h3>
+      <button class="cancel-edit" id="cancelEditBtn" style="display:none;">✕ Cancel edit</button>
+    </div>
+    <div class="field">
+      <label>Food name</label>
+      <input type="text" id="fName" placeholder="e.g. Homemade tacos">
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Calories</label>
+        <input type="number" id="fCals" placeholder="0" min="0">
+      </div>
+      <div class="field">
+        <label>Emoji</label>
+        <input type="text" id="fEmoji" placeholder="🍱" maxlength="2">
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Protein (g)</label>
+        <input type="number" id="fProtein" placeholder="0" min="0">
+      </div>
+      <div class="field">
+        <label>Carbs (g)</label>
+        <input type="number" id="fCarb" placeholder="0" min="0">
+      </div>
+      <div class="field">
+        <label>Fat (g)</label>
+        <input type="number" id="fFat" placeholder="0" min="0">
+      </div>
+    </div>
+
+    <div class="save-row">
+      <button class="btn btn-mint" id="addLogBtn">Add to today's log</button>
+      <button class="btn btn-primary" id="saveQuickBtn">Save to Quick Add</button>
+    </div>
+  </div>
+
+  <div id="navSlot"></div>
+</div>
+
+<script src="app.js"></script>
+<script>
+  const state = loadState();
+  document.getElementById('navSlot').outerHTML = renderBottomNav('log');
+
+  let selectedMeal = 'breakfast';
+  let editingId = null; // library item currently being edited, if any
+
+  document.querySelectorAll('#mealPills .pill').forEach(p => {
+    p.addEventListener('click', () => {
+      document.querySelectorAll('#mealPills .pill').forEach(x => x.classList.remove('active'));
+      p.classList.add('active');
+      selectedMeal = p.dataset.meal;
+      renderQuickList();
+    });
+  });
+
+  function renderQuickList(){
+    const items = state.foodLibrary.filter(f => f.meal === selectedMeal);
+    document.getElementById('quickEmpty').style.display = items.length ? 'none' : 'block';
+    document.getElementById('quickList').innerHTML = items.map(f => `
+      <div class="quick-chip">
+        <div class="food-emoji">${f.emoji}</div>
+        <div class="food-info">
+          <div class="name">${f.name}</div>
+          <div class="meta">${f.cals} kcal · P${f.protein} C${f.carb} F${f.fat}</div>
+        </div>
+        <div class="chip-actions">
+          <button class="btn-icon add" data-id="${f.id}" title="Add to today's log">＋</button>
+          <button class="btn-icon edit" data-id="${f.id}" title="Edit">✏️</button>
+          <button class="btn-icon del" data-id="${f.id}" title="Delete">🗑️</button>
+        </div>
+      </div>`).join('');
+
+    document.querySelectorAll('.chip-actions .add').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const item = state.foodLibrary.find(f => f.id === btn.dataset.id);
+        addFood(state, { name:item.name, emoji:item.emoji, cals:item.cals, protein:item.protein, carb:item.carb, fat:item.fat, meal:selectedMeal });
+        toast(`${item.emoji} Added to ${selectedMeal}!`);
+      });
+    });
+
+    document.querySelectorAll('.chip-actions .edit').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const item = state.foodLibrary.find(f => f.id === btn.dataset.id);
+        loadIntoForm(item);
+      });
+    });
+
+    document.querySelectorAll('.chip-actions .del').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const item = state.foodLibrary.find(f => f.id === btn.dataset.id);
+        if(confirm(`Remove "${item.name}" from Quick Add?`)){
+          removeLibraryFood(state, btn.dataset.id);
+          if(editingId === btn.dataset.id) clearForm();
+          renderQuickList();
+          toast('Removed from Quick Add 🗑️');
+        }
+      });
+    });
+  }
+  renderQuickList();
+
+  function loadIntoForm(item){
+    editingId = item.id;
+    document.getElementById('fName').value = item.name;
+    document.getElementById('fCals').value = item.cals;
+    document.getElementById('fEmoji').value = item.emoji;
+    document.getElementById('fProtein').value = item.protein;
+    document.getElementById('fCarb').value = item.carb;
+    document.getElementById('fFat').value = item.fat;
+    document.getElementById('formTitle').textContent = `Editing "${item.name}"`;
+    document.getElementById('cancelEditBtn').style.display = 'inline-block';
+    document.getElementById('saveQuickBtn').textContent = 'Update Quick Add';
+    // match the pill to this item's meal so edits stay consistent
+    selectedMeal = item.meal;
+    document.querySelectorAll('#mealPills .pill').forEach(p => p.classList.toggle('active', p.dataset.meal === item.meal));
+    window.scrollTo({ top: document.querySelector('.section-label:last-of-type').offsetTop - 10, behavior:'smooth' });
+  }
+
+  function clearForm(){
+    editingId = null;
+    document.getElementById('fName').value = '';
+    document.getElementById('fCals').value = '';
+    document.getElementById('fEmoji').value = '';
+    document.getElementById('fProtein').value = '';
+    document.getElementById('fCarb').value = '';
+    document.getElementById('fFat').value = '';
+    document.getElementById('formTitle').textContent = 'New food';
+    document.getElementById('cancelEditBtn').style.display = 'none';
+    document.getElementById('saveQuickBtn').textContent = 'Save to Quick Add';
+  }
+
+  document.getElementById('cancelEditBtn').addEventListener('click', clearForm);
+
+  function readForm(){
+    const name = document.getElementById('fName').value.trim();
+    const cals = parseInt(document.getElementById('fCals').value) || 0;
+    const emoji = document.getElementById('fEmoji').value.trim() || '🍽️';
+    const protein = parseInt(document.getElementById('fProtein').value) || 0;
+    const carb = parseInt(document.getElementById('fCarb').value) || 0;
+    const fat = parseInt(document.getElementById('fFat').value) || 0;
+    if(!name || cals <= 0) return null;
+    return { name, cals, emoji, protein, carb, fat, meal: selectedMeal };
+  }
+
+  document.getElementById('addLogBtn').addEventListener('click', () => {
+    const data = readForm();
+    if(!data){ toast('Add a name and calories first 🍓'); return; }
+    addFood(state, data);
+    toast(`${data.emoji} Added "${data.name}" to today's log!`);
+  });
+
+  document.getElementById('saveQuickBtn').addEventListener('click', () => {
+    const data = readForm();
+    if(!data){ toast('Add a name and calories first 🍓'); return; }
+    if(editingId){
+      updateLibraryFood(state, editingId, data);
+      toast(`${data.emoji} Updated "${data.name}"!`);
+    } else {
+      addLibraryFood(state, data);
+      toast(`${data.emoji} Saved "${data.name}" to Quick Add!`);
+    }
+    clearForm();
+    renderQuickList();
+  });
+</script>
+</body>
+</html>

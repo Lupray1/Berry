@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Berry🍓 — Progress</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.png">
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar">
+    <div>
+      <div class="greeting">How you're doing</div>
+      <h1>Progress 📈</h1>
+    </div>
+    <a href="index.html" class="btn-icon">←</a>
+  </div>
+
+  <div class="card">
+    <h3>Last 7 days</h3>
+    <div class="chart" id="weekChart"></div>
+  </div>
+
+  <div class="card">
+    <h3>🔥 Logging streak</h3>
+    <div class="streak-row" id="streakRow"></div>
+  </div>
+
+  <div class="card">
+    <div class="two-col">
+      <div class="stat-mini">
+        <div class="num" id="avgCals">0</div>
+        <div class="lbl">avg kcal / day</div>
+      </div>
+      <div class="stat-mini">
+        <div class="num" id="daysLogged">0</div>
+        <div class="lbl">days logged (7d)</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-label">🏅 Badges</div>
+  <div class="card">
+    <div class="badge-grid" id="badgeGrid"></div>
+  </div>
+
+  <div id="navSlot"></div>
+</div>
+
+<script src="app.js"></script>
+<script>
+  const state = loadState();
+  document.getElementById('navSlot').outerHTML = renderBottomNav('progress');
+
+  const days = lastNDays(7);
+  const dayLabels = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+  const dayTotals = days.map(d => sumLogs(getTodayLogs(state, todayKey(d))).cals);
+  const maxVal = Math.max(...dayTotals, state.goals.calories, 1);
+
+  document.getElementById('weekChart').innerHTML = days.map((d, i) => {
+    const val = dayTotals[i];
+    const h = Math.round((val / maxVal) * 100);
+    const over = val > state.goals.calories;
+    return `<div class="chart-col">
+      <div class="chart-bar ${over ? 'over' : ''}" style="height:${Math.max(h,4)}%"></div>
+      <div class="chart-day">${dayLabels[d.getDay()]}</div>
+    </div>`;
+  }).join('');
+
+  const loggedDays = dayTotals.filter(v => v > 0);
+  const avg = loggedDays.length ? Math.round(loggedDays.reduce((a,b)=>a+b,0) / loggedDays.length) : 0;
+  document.getElementById('avgCals').textContent = avg;
+  document.getElementById('daysLogged').textContent = loggedDays.length + '/7';
+
+  document.getElementById('streakRow').innerHTML = days.map((d, i) => {
+    const key = todayKey(d);
+    const hasLog = (state.logs[key] || []).length > 0;
+    const isToday = key === todayKey();
+    return `<div class="streak-day ${hasLog ? 'done' : ''} ${isToday ? 'today' : ''}">
+      ${dayLabels[d.getDay()]}${hasLog ? '<br>🍓' : ''}
+    </div>`;
+  }).join('');
+
+  const streak = streakCount(state);
+  const totalLoggedDays = Object.keys(state.logs).filter(k => state.logs[k].length > 0).length;
+  const badges = [
+    { icon:'🍓', name:'First Bite', unlocked: totalLoggedDays >= 1 },
+    { icon:'🔥', name:'3-Day Streak', unlocked: streak >= 3 },
+    { icon:'⭐', name:'7-Day Streak', unlocked: streak >= 7 },
+    { icon:'🥗', name:'10 Meals Logged', unlocked: Object.values(state.logs).flat().length >= 10 },
+  ];
+  document.getElementById('badgeGrid').innerHTML = badges.map(b => `
+    <div class="badge ${b.unlocked ? '' : 'locked'}">
+      <div class="icon">${b.icon}</div>
+      <div class="name">${b.name}</div>
+    </div>`).join('');
+</script>
+</body>
+</html>

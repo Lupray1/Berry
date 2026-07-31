@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Berry🍓 — Dashboard</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.png">
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar">
+    <div>
+      <div class="greeting" id="greetingText">Good morning</div>
+      <h1 id="nameHeading">Hexie 🍓</h1>
+    </div>
+    <a href="profile.html" class="avatar">🐻</a>
+  </div>
+
+  <div class="card" style="text-align:center;">
+    <div class="ring-wrap" id="ringWrap" style="width:180px;height:180px;">
+      <div class="ring-center">
+        <div class="mascot" id="mascotFace">🍓</div>
+        <div class="num" id="calsLeftNum">2000</div>
+        <div class="lbl" id="calsLeftLbl">calories left</div>
+      </div>
+    </div>
+    <div id="mascotMsg" style="margin-top:10px; font-size:0.85rem; font-weight:700; color:var(--purple-deep);"></div>
+
+    <div class="macro-row">
+      <div class="macro">
+        <div class="bar-bg"><div class="bar-fill carb" id="carbBar" style="width:0%"></div></div>
+        <div class="label">Carbs</div>
+        <div class="val" id="carbVal">0 / 0g</div>
+      </div>
+      <div class="macro">
+        <div class="bar-bg"><div class="bar-fill protein" id="proteinBar" style="width:0%"></div></div>
+        <div class="label">Protein</div>
+        <div class="val" id="proteinVal">0 / 0g</div>
+      </div>
+      <div class="macro">
+        <div class="bar-bg"><div class="bar-fill fat" id="fatBar" style="width:0%"></div></div>
+        <div class="label">Fat</div>
+        <div class="val" id="fatVal">0 / 0g</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="two-col">
+      <div class="stat-mini">
+        <div class="num" id="streakNum">0</div>
+        <div class="lbl">day streak 🔥</div>
+      </div>
+      <div class="stat-mini">
+        <div class="num" id="eatenNum">0</div>
+        <div class="lbl">calories eaten</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-label">🍽️ Today's Meals</div>
+  <div id="mealGroups"></div>
+
+  <div id="navSlot"></div>
+</div>
+
+<a href="log.html" class="fab" title="Add food">＋</a>
+
+<script src="app.js"></script>
+<script>
+  const state = loadState();
+  document.getElementById('navSlot').outerHTML = renderBottomNav('index');
+  document.getElementById('nameHeading').textContent = (state.profile.name || 'Hexie') + ' 🍓';
+
+  const hour = new Date().getHours();
+  document.getElementById('greetingText').textContent =
+    hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+
+  const logs = getTodayLogs(state);
+  const totals = sumLogs(logs);
+  const goals = state.goals;
+  const pct = totals.cals / goals.calories;
+  const left = Math.max(goals.calories - totals.cals, 0);
+
+  document.getElementById('ringWrap').innerHTML = renderRing(pct, 180, 16) + `
+    <div class="ring-center">
+      <div class="mascot" id="mascotFace">${mascotFace(pct)}</div>
+      <div class="num" id="calsLeftNum">${totals.cals > goals.calories ? '+' + (totals.cals - goals.calories) : left}</div>
+      <div class="lbl" id="calsLeftLbl">${totals.cals > goals.calories ? 'over goal' : 'calories left'}</div>
+    </div>`;
+  document.getElementById('mascotMsg').textContent = mascotMessage(pct);
+
+  document.getElementById('carbBar').style.width = Math.min(totals.carb / goals.carb * 100, 100) + '%';
+  document.getElementById('proteinBar').style.width = Math.min(totals.protein / goals.protein * 100, 100) + '%';
+  document.getElementById('fatBar').style.width = Math.min(totals.fat / goals.fat * 100, 100) + '%';
+  document.getElementById('carbVal').textContent = `${totals.carb} / ${goals.carb}g`;
+  document.getElementById('proteinVal').textContent = `${totals.protein} / ${goals.protein}g`;
+  document.getElementById('fatVal').textContent = `${totals.fat} / ${goals.fat}g`;
+
+  document.getElementById('streakNum').textContent = streakCount(state);
+  document.getElementById('eatenNum').textContent = totals.cals;
+
+  const mealOrder = ['breakfast','lunch','dinner','snack'];
+  const mealLabels = {breakfast:'🌅 Breakfast', lunch:'☀️ Lunch', dinner:'🌙 Dinner', snack:'🍡 Snacks'};
+  const container = document.getElementById('mealGroups');
+
+  if(logs.length === 0){
+    container.innerHTML = `<div class="card empty-note">Nothing logged yet today — tap the ＋ button to add your first meal! 🍓</div>`;
+  } else {
+    container.innerHTML = mealOrder.map(meal => {
+      const items = logs.filter(f => f.meal === meal);
+      if(items.length === 0) return '';
+      const itemsHtml = items.map(f => `
+        <div class="food-item">
+          <div class="food-emoji">${f.emoji}</div>
+          <div class="food-info">
+            <div class="name">${f.name}</div>
+            <div class="meta">${f.time} · P${f.protein} C${f.carb} F${f.fat}</div>
+          </div>
+          <div class="food-cals">${f.cals} kcal</div>
+          <button class="food-del" data-id="${f.id}">✕</button>
+        </div>`).join('');
+      return `<div class="meal-group">
+        <div class="meal-group-head"><span>${mealLabels[meal]}</span></div>
+        ${itemsHtml}
+      </div>`;
+    }).join('');
+
+    container.querySelectorAll('.food-del').forEach(btn => {
+      btn.addEventListener('click', () => {
+        removeFood(state, btn.dataset.id);
+        toast('Removed 🗑️');
+        setTimeout(() => location.reload(), 300);
+      });
+    });
+  }
+</script>
+</body>
+</html>
